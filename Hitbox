@@ -1,0 +1,213 @@
+-- ================= CONFIG =================
+_G.HeadSize = 5
+_G.HitboxEnabled = false
+_G.ESPEnabled = false
+_G.ScriptAlive = true
+
+local MIN, MAX = 1.5, 20
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Guardar tamaños originales
+local OriginalHeads = {}
+
+-- ================= HITBOX (FIX REAL) =================
+local hitboxConn
+hitboxConn = RunService.RenderStepped:Connect(function()
+	if not _G.ScriptAlive then
+		hitboxConn:Disconnect()
+		return
+	end
+
+	for _,v in pairs(Players:GetPlayers()) do
+		if v ~= LocalPlayer then
+			pcall(function()
+				local char = v.Character
+				local head = char and char:FindFirstChild("Head")
+				if not head then return end
+
+				-- Guardar tamaño original una sola vez
+				if not OriginalHeads[v] then
+					OriginalHeads[v] = head.Size
+				end
+
+				if _G.HitboxEnabled then
+					head.Size = Vector3.new(_G.HeadSize,_G.HeadSize,_G.HeadSize)
+					head.Transparency = 1
+					head.Material = Enum.Material.Neon
+					head.CanCollide = false
+					head.Massless = true
+				else
+					-- Restaurar correctamente
+					head.Size = OriginalHeads[v]
+					head.Transparency = 0
+					head.Material = Enum.Material.Plastic
+					head.CanCollide = true
+					head.Massless = false
+				end
+			end)
+		end
+	end
+end)
+
+-- ================= ESP =================
+local function clearESP()
+	for _,v in pairs(Players:GetPlayers()) do
+		if v.Character and v.Character:FindFirstChild("PRO_GAEL_ESP") then
+			v.Character.PRO_GAEL_ESP:Destroy()
+		end
+	end
+end
+
+task.spawn(function()
+	while _G.ScriptAlive do
+		task.wait(0.5)
+		if _G.ESPEnabled then
+			for _,v in pairs(Players:GetPlayers()) do
+				if v ~= LocalPlayer and v.Character then
+					local h = v.Character:FindFirstChild("PRO_GAEL_ESP") or Instance.new("Highlight")
+					h.Name = "PRO_GAEL_ESP"
+					h.Adornee = v.Character
+					h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					h.FillColor = v.TeamColor.Color
+					h.Parent = v.Character
+				end
+			end
+		end
+	end
+end)
+
+-- ================= GUI =================
+local gui = Instance.new("ScreenGui", LocalPlayer.PlayerGui)
+gui.ResetOnSpawn = false
+gui.Name = "PRO_GAEL_GUI"
+
+-- BOTÓN LOGO
+local logo = Instance.new("TextButton", gui)
+logo.Size = UDim2.new(0,120,0,45)
+logo.Position = UDim2.new(0,20,0.6,0)
+logo.Text = "PRO Gael"
+logo.Font = Enum.Font.GothamBlack
+logo.TextSize = 16
+logo.TextColor3 = Color3.new(1,1,1)
+logo.BackgroundColor3 = Color3.fromRGB(25,25,25)
+logo.BorderSizePixel = 0
+logo.Active = true
+logo.Draggable = true
+Instance.new("UICorner", logo).CornerRadius = UDim.new(0,12)
+
+-- PANEL
+local BASE_SIZE = 300
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, BASE_SIZE, 0, BASE_SIZE)
+frame.Position = UDim2.new(0.5, -BASE_SIZE/2, 0.5, -BASE_SIZE/2)
+frame.BackgroundColor3 = Color3.fromRGB(18,18,18)
+frame.BorderSizePixel = 0
+frame.Visible = false
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,16)
+
+logo.MouseButton1Click:Connect(function()
+	frame.Visible = not frame.Visible
+end)
+
+-- ❌ CERRAR TODO
+local close = Instance.new("TextButton", frame)
+close.Size = UDim2.new(0,32,0,32)
+close.Position = UDim2.new(1,-36,0,6)
+close.Text = "X"
+close.Font = Enum.Font.GothamBlack
+close.TextSize = 16
+close.TextColor3 = Color3.fromRGB(255,80,80)
+close.BackgroundTransparency = 1
+
+local warning = Instance.new("TextLabel", frame)
+warning.Size = UDim2.new(1,-80,0,32)
+warning.Position = UDim2.new(0,10,0,6)
+warning.BackgroundTransparency = 1
+warning.TextWrapped = true
+warning.Font = Enum.Font.GothamBold
+warning.TextSize = 11
+warning.TextColor3 = Color3.fromRGB(255,200,60)
+warning.Text = "⚠️ La X borra el script completo ⚠️\nScript 100% Mexicano 🇲🇽"
+
+close.MouseButton1Click:Connect(function()
+	_G.ScriptAlive = false
+	_G.HitboxEnabled = false
+	_G.ESPEnabled = false
+	clearESP()
+	gui:Destroy()
+end)
+
+-- ================= BOTONES =================
+local function button(text, x, y)
+	local b = Instance.new("TextButton", frame)
+	b.Size = UDim2.new(0,120,0,40)
+	b.Position = UDim2.new(0,x,0,y)
+	b.Text = text
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.TextColor3 = Color3.new(1,1,1)
+	b.BackgroundColor3 = Color3.fromRGB(55,55,55)
+	b.BorderSizePixel = 0
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0,10)
+	return b
+end
+
+local sizeLabel = Instance.new("TextLabel", frame)
+sizeLabel.Size = UDim2.new(1,-20,0,28)
+sizeLabel.Position = UDim2.new(0,10,0,40)
+sizeLabel.Text = "HITBOX: ".._G.HeadSize
+sizeLabel.Font = Enum.Font.Gotham
+sizeLabel.TextSize = 14
+sizeLabel.TextColor3 = Color3.new(1,1,1)
+sizeLabel.BackgroundTransparency = 1
+
+local plus = button("+ HITBOX",20,80)
+local minus = button("- HITBOX",160,80)
+local hitboxToggle = button("HITBOX OFF",20,140)
+local espToggle = button("ESP OFF",160,140)
+
+local widthScale = 1
+local function widen(delta)
+	widthScale = math.clamp(widthScale + delta, 1, 2)
+	frame.Size = UDim2.new(0, BASE_SIZE * widthScale, 0, BASE_SIZE)
+end
+
+button("+ ANCHO UI",20,200).MouseButton1Click:Connect(function() widen(0.1) end)
+button("- ANCHO UI",160,200).MouseButton1Click:Connect(function() widen(-0.1) end)
+
+local credits = Instance.new("TextLabel", frame)
+credits.Size = UDim2.new(1,-20,0,24)
+credits.Position = UDim2.new(0,10,1,-30)
+credits.Text = "Créditos: progael478  |  TikTok: -gael_oficial"
+credits.Font = Enum.Font.Gotham
+credits.TextSize = 12
+credits.TextColor3 = Color3.fromRGB(200,200,200)
+credits.BackgroundTransparency = 1
+credits.TextXAlignment = Enum.TextXAlignment.Center
+
+local function clamp(n) return math.clamp(n,MIN,MAX) end
+
+plus.MouseButton1Click:Connect(function()
+	_G.HeadSize = clamp(_G.HeadSize + 1)
+	sizeLabel.Text = "HITBOX: ".._G.HeadSize
+end)
+
+minus.MouseButton1Click:Connect(function()
+	_G.HeadSize = clamp(_G.HeadSize - 1)
+	sizeLabel.Text = "HITBOX: ".._G.HeadSize
+end)
+
+hitboxToggle.MouseButton1Click:Connect(function()
+	_G.HitboxEnabled = not _G.HitboxEnabled
+	hitboxToggle.Text = _G.HitboxEnabled and "HITBOX ON" or "HITBOX OFF"
+end)
+
+espToggle.MouseButton1Click:Connect(function()
+	_G.ESPEnabled = not _G.ESPEnabled
+	if not _G.ESPEnabled then clearESP() end
+	espToggle.Text = _G.ESPEnabled and "ESP ON" or "ESP OFF"
+end)
